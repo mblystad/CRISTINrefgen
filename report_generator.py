@@ -8,7 +8,7 @@ import re
 import unicodedata
 
 import requests
-from docxtpl import DocxTemplate, RichText
+from docxtpl import DocxTemplate
 
 CRISTIN_API_URL = "https://api.cristin.no/v2/persons/{person_id}/results"
 CRISTIN_PERSON_URL = "https://api.cristin.no/v2/persons/{person_id}"
@@ -395,18 +395,6 @@ def build_template_context(
     """Prepare context for docxtpl template rendering."""
     grouped = group_references(entries)
 
-    def join_refs(key: str) -> str | RichText:
-        refs = grouped.get(key, [])
-        if not refs:
-            return ""
-
-        rich_text = RichText()
-        for idx, ref in enumerate(refs):
-            rich_text.add(ref)
-            if idx < len(refs) - 1:
-                rich_text.add("\n\n")
-        return rich_text
-
     context = {
         "report_year": str(report_year),
         "person_name": person_name,
@@ -415,7 +403,8 @@ def build_template_context(
     }
 
     for key in CATEGORY_KEYS:
-        context[key] = join_refs(key)
+        # The bundled and documented custom templates use plain {{ ... }} tags.
+        context[key] = "\n\n".join(grouped.get(key, []))
 
     normalized_manual_fields = {key: "" for key in MANUAL_FIELD_KEYS}
     if manual_fields:
@@ -520,7 +509,7 @@ def render_report(context: dict, template_path: Path, output_path: Path) -> Path
     """Render the Word document using docxtpl with the provided context."""
     doc = DocxTemplate(template_path)
     output_path.parent.mkdir(parents=True, exist_ok=True)
-    doc.render(context)
+    doc.render(context, autoescape=True)
     doc.save(output_path)
     return output_path
 
@@ -581,6 +570,34 @@ def generate_report(
     output_filename = build_output_filename(person_name, person_id, report_year)
     output_path = output_dir / output_filename
     return render_report(context, template, output_path)
+
+
+def generate_demo_report(
+    report_year: int,
+    output_dir: Path = DEFAULT_OUTPUT_DIR,
+) -> Path:
+    """Render a sample report from synthetic data without calling Cristin."""
+    publications = [
+        {
+            "title": {"en": "Example study on research reporting & reproducibility"},
+            "year_published": report_year,
+            "contributors": {"preview": [{"surname": "Researcher", "first_name": "Demo"}]},
+            "category": {"name": {"en": "Journal article"}},
+            "journal": {"name": "Example Research Journal", "level": "1"},
+        }
+    ]
+    context = build_template_context(
+        build_entries(publications, report_year),
+        report_year,
+        "Demo Researcher",
+        "Example University",
+        "",
+    )
+    return render_report(
+        context,
+        resolve_template_path(),
+        output_dir / f"Aarsrapport_{report_year}_DEMO.docx",
+    )
 
 
 def save_publications_to_json(publications: Iterable[dict], output_path: Path) -> Path:
