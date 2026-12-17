@@ -24,12 +24,13 @@ Running the application
 
 To start the Streamlit interface, run:
 
-streamlit run app.py
+python -m streamlit run app.py --server.address 127.0.0.1
 
 
 This will launch a local web application in your browser. Enter an NVA
 person ID and click the "Generate Report" button. When complete, a link to
-download the generated Word report will appear.
+download the generated Word report will appear. For a no-network smoke test,
+click "Generate offline demo" without entering an ID.
 
 Project structure
 
@@ -70,7 +71,7 @@ Write tests under the tests/ directory. Name test files test_*.py.
 
 Use pytest to run all tests:
 
-pytest -q
+python -m pytest -q
 
 
 Provide unit tests for:

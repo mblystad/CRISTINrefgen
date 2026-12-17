@@ -4,7 +4,7 @@ This project generates a filled annual report (Aarsrapport) from an NVA person I
 
 ## Features
 
-- Fetches publication data from the NVA/CRISTIN API for a given person ID.
+- Fetches publication data from the legacy Cristin REST API for a given person ID.
 - Filters publications by a user-selected year.
 - Formats APA-style references and groups them by publication category.
 - Fills a Word template (docxtpl) and returns the finished report.
@@ -12,21 +12,26 @@ This project generates a filled annual report (Aarsrapport) from an NVA person I
 
 ## Requirements
 
-- Python 3.8+
+- Python 3.12 (the version used for the clean-install check).
+- Internet access to install dependencies. A real report also needs the legacy Cristin REST API to be reachable; the offline demo does not.
 
-Install dependencies:
-
-```bash
-pip install -r requirements.txt
-```
-
-## Running the application
+Run these commands from the repository root:
 
 ```bash
-streamlit run app.py
+python -m venv .venv
+# macOS/Linux:
+source .venv/bin/activate
+# Windows PowerShell (instead of source): .\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+python -m streamlit run app.py --server.address 127.0.0.1
 ```
 
-Open the local Streamlit page, upload your template (or use the default template in `templates/`), enter the NVA person ID, select the report year, and generate the report. The generated report is saved under `reports/` and can be downloaded directly from the UI.
+Open the localhost URL printed by Streamlit (usually http://127.0.0.1:8501).
+
+- **Try without an ID or live API:** leave the ID and template upload blank and click **Generate offline demo**. Download the Word report with synthetic data and the bundled template.
+- **Generate a real report:** enter a numeric NVA person ID and year, optionally upload a Word template, and click **Generate Report**. This path sends the ID to the legacy Cristin REST API and may be unavailable if that service is down. See [Sikt's API transition guidance](https://www.sikt.no/tjenester/nasjonalt-vitenarkiv-nva/hjelpeside-nva/sporsmal-og-svar-om-nva).
+
+Reports are saved locally to `reports/` and can also be downloaded from the app. Only upload templates you trust. Do not commit personal reports or uploaded templates.
 
 ## Template placeholders
 
@@ -94,7 +99,7 @@ Manual input is appended after any auto-populated text.
 Install test dependencies and run:
 
 ```bash
-pytest -q
+python -m pytest -q
 ```
 
 Tests cover:
@@ -103,7 +108,7 @@ Tests cover:
 - Formatting APA references.
 - Building the template context.
 - Rendering a docx template with placeholders.
-- Streamlit UI smoke test (skips if streamlit testing tools are unavailable).
+- Streamlit UI with the bundled template, a synthetic offline report and a mocked live lookup.
 
 ## Notes
 

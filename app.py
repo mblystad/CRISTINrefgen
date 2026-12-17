@@ -8,6 +8,7 @@ import streamlit as st
 
 from report_generator import (
     find_missing_placeholders,
+    generate_demo_report,
     generate_report,
     resolve_template_path,
 )
@@ -123,8 +124,20 @@ def main() -> None:
                 )
 
     generate = st.button("Generate Report")
+    demo = st.button(
+        "Generate offline demo",
+        help="Use synthetic data and the bundled template. No NVA request is sent.",
+    )
 
-    if generate:
+    if demo:
+        try:
+            output_path = generate_demo_report(report_year)
+        except (FileNotFoundError, OSError) as exc:
+            st.error(f"Failed to generate demo report: {exc}")
+            return
+        st.success("Demo report generated using synthetic data.")
+        offer_download(output_path)
+    elif generate:
         if not person_id.strip():
             st.error("Please enter an NVA person ID.")
             return
@@ -169,15 +182,19 @@ def main() -> None:
                 return
 
         st.success("Report generated successfully.")
-        with output_path.open("rb") as fp:
-            st.download_button(
-                label="Download report",
-                data=fp,
-                file_name=output_path.name,
-                mime="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-            )
+        offer_download(output_path)
 
-        st.info(f"Saved locally to {output_path}")
+
+def offer_download(output_path: Path) -> None:
+    """Expose the generated Word file and show where it was saved."""
+    with output_path.open("rb") as fp:
+        st.download_button(
+            label="Download report",
+            data=fp,
+            file_name=output_path.name,
+            mime="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        )
+    st.info(f"Saved locally to {output_path}")
 
 
 if __name__ == "__main__":
